@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy lock: this page cannot connect to the internet. No script, picture, font or request can
+     load from anywhere else, so spreadsheets cannot be sent anywhere even by mistake. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Local Sheets</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316a34a'/%3E%3Crect x='14' y='14' width='36' height='36' rx='3' fill='%23fff'/%3E%3Cpath d='M14 26h36M14 38h36M28 14v36' stroke='%2316a34a' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+/*@include common/base.css*/
+
+/* ---- Local Sheets ---- */
+:root { --brand: #16a34a; }
+#fbar { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+#nameBox { width: 96px; height: 28px; font: 13px Consolas, ui-monospace, monospace; text-align: center; }
+#fxLabel { color: var(--muted); font: italic 600 14px Georgia, serif; padding: 0 6px; border-left: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong); }
+#fx { flex: 1; height: 28px; border: 1px solid transparent; background: transparent; font: 13.5px Consolas, ui-monospace, monospace; padding: 0 6px; border-radius: 6px; resize: none; line-height: 26px; overflow: hidden; white-space: pre; }
+#fx:focus { border-color: var(--accent); background: var(--field); outline: none; }
+#gridWrap { flex: 1; position: relative; min-height: 0; background: #fff; }
+body.dark #gridWrap { background: #1b1f24; }
+#scroller { position: absolute; inset: 0; overflow: scroll; }
+#spacer { width: 1px; height: 1px; }
+#grid { position: absolute; left: 0; top: 0; cursor: cell; touch-action: none; }
+#grid.col-resize { cursor: col-resize; } #grid.row-resize { cursor: row-resize; } #grid.fill { cursor: crosshair; }
+#kbd { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; padding: 0; border: 0; resize: none; overflow: hidden; z-index: 1; }
+#cellEd { position: absolute; z-index: 12; resize: none; overflow: hidden; border: 2px solid var(--accent); padding: 1px 3px; margin: 0; background: #fff; color: #000; outline: none;
+          box-shadow: 0 2px 8px rgba(0,0,0,.18); box-sizing: border-box; font: 11pt Calibri, Carlito, "Segoe UI", sans-serif; line-height: 1.25; white-space: pre; }
+#chartLayer { position: absolute; overflow: hidden; pointer-events: none; z-index: 5; }
+#chartInner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.chart { position: absolute; pointer-events: auto; box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: move; }
+.chart canvas { display: block; }
+.chart.sel { outline: 2px solid var(--accent); }
+.chart .rz { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--accent); border: 2px solid #fff; border-radius: 2px; cursor: nwse-resize; display: none; }
+.chart.sel .rz { display: block; }
+.chart .cbar { position: absolute; left: 0; top: -38px; display: none; gap: 4px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; padding: 3px; box-shadow: var(--pop); white-space: nowrap; }
+.chart.sel .cbar { display: flex; }
+.chart .cbar button { padding: 3px 8px; font-size: 12.5px; }
+#tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 8px; background: var(--card); border-top: 1px solid var(--line); flex: none; height: 34px; overflow-x: auto; }
+#tabs .tab { border: 0; border-radius: 0 0 7px 7px; background: transparent; padding: 0 14px; color: var(--muted); white-space: nowrap; border-top: 3px solid transparent; }
+#tabs .tab:hover { background: var(--hover); color: var(--ink); }
+#tabs .tab.on { background: var(--panel); color: var(--ink); font-weight: 600; border-top-color: var(--brand); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+#tabs .tab input { width: 120px; height: 24px; font: inherit; }
+#tabs .add { border: 0; background: transparent; padding: 0 9px; }
+#bar #fmtBtn { min-width: 96px; justify-content: space-between; }
+#bar select#fontSel { width: 126px; } #bar select#sizeSel { width: 58px; }
+#bar .tb b, #bar .tb i, #bar .tb u, #bar .tb s { font-size: 15px; font-family: Georgia, serif; }
+#bar .tb .t { font-size: 12.5px; font-weight: 600; }
+#find { position: absolute; top: 8px; right: 26px; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--pop); padding: 10px; width: 340px; }
+#find .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+#find input[type=text] { flex: 1; min-width: 0; }
+#find .count { color: var(--muted); font-size: 12px; min-width: 64px; text-align: right; }
+#find label { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; margin-right: 10px; }
+#find button { padding: 4px 9px; }
+#stats { white-space: nowrap; }
+.fnlist { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+.fnlist button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 5px 10px; font: 13px Consolas, monospace; }
+.fnlist button:hover { background: var(--hover); }
+#printArea { display: none; }
+.menu.ac { padding: 3px; }
+.menu.ac button { padding: 4px 10px; font: 13px Consolas, ui-monospace, monospace; }
+.menu.ac button.on { background: var(--accent-soft); color: var(--active-ink); }
+@media print {
+  #gridWrap, #tabs, #fbar { display: none !important; }
+  #printArea { display: block; }
+  #printArea table { border-collapse: collapse; font: 10pt Calibri, Carlito, Arial, sans-serif; }
+  #printArea td { border: 0.5pt solid #ccc; padding: 2px 5px; vertical-align: bottom; white-space: nowrap; }
+  #printArea img { display: block; margin: 16px 0; break-inside: avoid; }
+  #printArea h3 { font: 600 12pt "Segoe UI", sans-serif; margin: 0 0 8px; }
+  #printArea section + section { break-before: page; }
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><div class="logo" data-icon="sheets"></div><span>Local Sheets</span></div>
+  <input id="fileName" type="text" value="Untitled spreadsheet" spellcheck="false" aria-label="Spreadsheet name">
+  <span id="saveState"></span>
+  <div class="grow"></div>
+  <button class="tb" id="bNew" title="New spreadsheet" data-icon="new"></button>
+  <button class="tb" id="bOpen" title="Open an Excel or CSV file" data-icon="open" data-key="Ctrl+O"></button>
+  <button class="tb labelled" id="bSave" title="Save as an Excel file" data-icon="save" data-key="Ctrl+S">Save</button>
+  <button class="tb labelled" id="bExport" title="Save a copy in another format" data-icon="download">Export</button>
+  <button class="tb" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"></button>
+  <button class="tb" id="bFind" title="Find and replace" data-icon="search" data-key="Ctrl+F"></button>
+  <button class="tb" id="bTheme" title="Dark or light" data-icon="moon"></button>
+  <button class="tb" id="bHelp" title="About Local Sheets and keyboard shortcuts" data-icon="help"></button>
+</header>
+<div id="bar" role="toolbar" aria-label="Formatting">
+  <button class="tb" id="bUndo" title="Undo" data-icon="undo" data-key="Ctrl+Z"></button>
+  <button class="tb" id="bRedo" title="Redo" data-icon="redo" data-key="Ctrl+Y"></button>
+  <span class="sep"></span>
+  <button class="tb" id="fmtBtn" title="Number format"><span id="fmtLabel">General</span><svg class="i" viewBox="0 0 24 24" style="width:14px"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button class="tb" id="bCurrency" title="Currency"><span class="t">$</span></button>
+  <button class="tb" id="bPercent" title="Percent" data-icon="percent"></button>
+  <button class="tb" id="bDecLess" title="Fewer decimal places"><span class="t">.0←</span></button>
+  <button class="tb" id="bDecMore" title="More decimal places"><span class="t">.00→</span></button>
+  <span class="sep"></span>
+  <select id="fontSel" title="Font"></select>
+  <select id="sizeSel" title="Font size"></select>
+  <span class="sep"></span>
+  <button class="tb" data-st="b" title="Bold" data-key="Ctrl+B"><b>B</b></button>
+  <button class="tb" data-st="i" title="Italic" data-key="Ctrl+I"><i>I</i></button>
+  <button class="tb" data-st="u" title="Underline" data-key="Ctrl+U"><u>U</u></button>
+  <button class="tb" data-st="s" title="Strikethrough"><s>S</s></button>
+  <button class="tb swatch-btn" id="bColor" title="Text color"><b style="font-family:Georgia,serif">A</b><span class="bar" id="colorBar" style="background:#e11d48"></span></button>
+  <button class="tb swatch-btn" id="bFill" title="Fill color" data-icon="fill"><span class="bar" id="fillBar" style="background:#fde047"></span></button>
+  <button class="tb" id="bBorder" title="Borders" data-icon="border"></button>
+  <span class="sep"></span>
+  <button class="tb" data-al="left" title="Align left" data-icon="alignLeft"></button>
+  <button class="tb" data-al="center" title="Center" data-icon="alignCenter"></button>
+  <button class="tb" data-al="right" title="Align right" data-icon="alignRight"></button>
+  <button class="tb" id="bVAlign" title="Vertical alignment" data-icon="chevron"></button>
+  <button class="tb" id="bWrap" title="Wrap text" data-icon="wrap"></button>
+  <button class="tb" id="bMerge" title="Merge cells" data-icon="merge"></button>
+  <span class="sep"></span>
+  <button class="tb" id="bFreeze" title="Freeze rows or columns" data-icon="freeze"></button>
+  <button class="tb" id="bSort" title="Sort" data-icon="sort"></button>
+  <button class="tb" id="bFunc" title="Functions (AutoSum: Alt+=)" data-icon="sigma"></button>
+  <button class="tb" id="bChart" title="Chart from the selected cells" data-icon="chart"></button>
+</div>
+<div id="fbar">
+  <input id="nameBox" type="text" spellcheck="false" aria-label="Cell address" title="Cell address: type one (like B7 or A1:C10) and press Enter to go there">
+  <span id="fxLabel">fx</span>
+  <textarea id="fx" spellcheck="false" aria-label="Cell contents" rows="1"></textarea>
+</div>
+<div id="banner" class="banner" hidden><span class="grow" id="bannerText"></span></div>
+<main id="gridWrap">
+  <div id="scroller"><div id="spacer"></div></div>
+  <canvas id="grid" aria-label="Spreadsheet grid"></canvas>
+  <div id="chartLayer"><div id="chartInner"></div></div>
+  <textarea id="kbd" aria-label="Spreadsheet" spellcheck="false"></textarea>
+  <textarea id="cellEd" hidden spellcheck="false" aria-label="Edit cell"></textarea>
+  <div id="find" hidden>
+    <div class="row"><input type="text" id="findQ" placeholder="Find" aria-label="Find"><span class="count" id="findCount"></span>
+      <button id="findPrev" title="Previous (Shift+Enter)" data-icon="up"></button><button id="findNext" title="Next (Enter)" data-icon="down"></button>
+      <button id="findClose" title="Close (Esc)" data-icon="x"></button></div>
+    <div class="row"><input type="text" id="findR" placeholder="Replace with" aria-label="Replace with">
+      <button id="findRep">Replace</button><button id="findAll">All</button></div>
+    <label><input type="checkbox" id="findCase"> Match case</label><label><input type="checkbox" id="findWhole"> Whole cell</label><label><input type="checkbox" id="findAllSheets"> All sheets</label>
+  </div>
+</main>
+<nav id="tabs" aria-label="Sheets"></nav>
+<footer id="status">
+  <span id="stats"></span>
+  <span class="grow"></span>
+  <button id="zoomOut" title="Zoom out">−</button><button id="zoomVal" title="Reset zoom">100%</button><button id="zoomIn" title="Zoom in">+</button>
+</footer>
+<div id="printArea"></div>
+<script>
+/*@include common/core.js*/
+/*@include sheets/numfmt.js*/
+/*@include sheets/formula.js*/
+/*@include sheets/xlsx.js*/
+/*@include sheets/chart.js*/
+/*@include sheets/grid.js*/
+/*@include sheets/sheets.js*/
+</script>
+</body>
+</html>
