@@ -1,0 +1,20 @@
+Free documents, spreadsheets and slides that stay on your own computer. Nothing is uploaded: the apps block every internet connection.
+
+- **Local Docs** writes documents and opens and saves Word files (.docx): headings, lists, tables, pictures, links, page setup and page numbers, find and replace, print to PDF.
+- **Local Sheets** opens and saves Excel files (.xlsx) and CSV: 130 formula functions, number and date formats, sorting, frozen rows, merged cells, charts, several sheets, print to PDF.
+- **Local Slides** makes and presents slides and opens and saves PowerPoint files (.pptx): layouts and themes, text, shapes, pictures, tables, speaker notes, slide show, print to PDF.
+- Unsaved work is kept in the browser until you save it, so a closed window or a crash does not lose it.
+
+| System | File |
+|---|---|
+| Windows 10 / 11 | **Local-Office.exe**: run it and choose Yes to install Local Docs, Sheets and Slides in the Start menu (no admin rights needed), or No to just use it once |
+| Mac | **Local-Office-mac.zip**: unzip and drag the three apps into Applications |
+| Ubuntu, Debian, Mint | **Local-Office-linux.deb**: `sudo apt install ./Local-Office-linux.deb` |
+| Other Linux | **Local-Office-linux.tar.gz**: unpack, then `bash linux/install-linux.sh` |
+| Any computer | **Local-Docs.html**, **Local-Sheets.html**, **Local-Slides.html**: double-click to open in your browser, nothing to install |
+
+Chrome or Edge is recommended: there, Save writes straight back into the file you opened. In other browsers, saving downloads a copy.
+
+The downloads are not code-signed. On Windows, if you see "Windows protected your PC", click **More info** > **Run anyway**. On a Mac, if it says it cannot check the app, open **System Settings > Privacy & Security** and click **Open Anyway**.
+
+Every file was built by GitHub Actions from this release's source code, after each app's self-test passed in Chromium, Firefox and WebKit. Check a file against `SHA256SUMS.txt`.

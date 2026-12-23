@@ -1,0 +1,122 @@
+# Builds every download from this repository's code on GitHub's own machines, then publishes them
+# on the Releases page with SHA-256 checksums and (for a public repository) a signed build record.
+# Runs when a version tag such as v1.0.0 is pushed; "Run workflow" builds without publishing.
+name: Build downloads
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Build the three apps
+        run: python build.py
+      - name: Run each app's self-test in Chromium, Firefox and WebKit
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium firefox webkit >/dev/null
+          for e in chromium firefox webkit; do python tests/run_selftest.py docs sheets slides --engine $e; done
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Build Local-Office.exe
+        run: powershell -ExecutionPolicy Bypass -File windows/build-exe.ps1
+      - name: Check the program writes the three app pages (dry run)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Local-Office.exe -ArgumentList "--dry-run=$env:RUNNER_TEMP\out.txt" -Wait -PassThru
+          $pages = Get-Content "$env:RUNNER_TEMP\out.txt" | Where-Object { $_ }
+          if ($p.ExitCode -ne 0 -or $pages.Count -ne 3) { throw "dry run failed: $pages" }
+          foreach ($t in 'Local Docs', 'Local Sheets', 'Local Slides') {
+            if (-not ($pages | Where-Object { Select-String -Path $_ -Pattern "<title>$t</title>" -Quiet })) { throw "missing $t" }
+          }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "dist/Local-Office.exe\ndist/Local-Docs.html\ndist/Local-Sheets.html\ndist/Local-Slides.html" }
+
+  mac:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the three apps
+        run: |
+          python3 build.py
+          LOCAL_OFFICE_APP_DIR="$PWD/out/Local Office" bash mac/install-mac.sh
+          ditto -c -k --keepParent "out/Local Office" dist/Local-Office-mac.zip
+      - name: Check each app's launcher writes its page (dry run)
+        run: |
+          for k in Docs:docs Sheets:sheets Slides:slides; do
+            n="${k%%:*}"; key="${k##*:}"
+            grep -q "<title>Local $n</title>" "$(LOCAL_OFFICE_DRY_RUN=1 bash "out/Local Office/Local $n.app/Contents/Resources/open-office.sh" "$key")"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/Local-Office-mac.zip }
+
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the .deb and the tar.gz
+        run: |
+          python3 build.py
+          VER="${GITHUB_REF_NAME#v}"; [[ "$VER" =~ ^[0-9] ]] || VER=0.0.0
+          deb=$(bash linux/build-deb.sh "$VER")
+          mv "$deb" dist/Local-Office-linux.deb
+          mkdir -p pkg/local-office/linux pkg/local-office/icons
+          cp dist/Local-Docs.html dist/Local-Sheets.html dist/Local-Slides.html LICENSE README.md pkg/local-office/
+          cp mac/docs.png mac/sheets.png mac/slides.png pkg/local-office/icons/
+          cp linux/*.sh pkg/local-office/linux/
+          tar -C pkg -czf dist/Local-Office-linux.tar.gz local-office
+      - name: Check the package installs and opens (dry run)
+        run: |
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null
+          sudo apt-get install -y -qq ./dist/Local-Office-linux.deb
+          for k in docs sheets slides; do desktop-file-validate /usr/share/applications/local-$k.desktop; done
+          grep -q '<title>Local Docs</title>' "$(LOCAL_OFFICE_DRY_RUN=1 local-docs)"
+          grep -q '<title>Local Sheets</title>' "$(LOCAL_OFFICE_DRY_RUN=1 local-sheets)"
+          grep -q '<title>Local Slides</title>' "$(LOCAL_OFFICE_DRY_RUN=1 local-slides)"
+          sudo apt-get remove -y -qq local-office
+      - name: Check the tar.gz installs for one user (dry run)
+        run: |
+          mkdir t && tar -C t -xzf dist/Local-Office-linux.tar.gz
+          bash t/local-office/linux/install-linux.sh
+          grep -q '<title>Local Slides</title>' "$(LOCAL_OFFICE_DRY_RUN=1 bash ~/.local/share/local-office-app/open-office.sh slides)"
+          bash t/local-office/linux/uninstall-linux.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: "dist/Local-Office-linux.deb\ndist/Local-Office-linux.tar.gz" }
+
+  release:
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # create the release
+      id-token: write        # sign the build record
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Checksums
+        run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        if: ${{ !github.event.repository.private }}   # signed build records need a public repository on this plan
+        with: { subject-path: 'files/*' }
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" files/* --title "Local Office $GITHUB_REF_NAME" --notes-file .github/release-notes.md
