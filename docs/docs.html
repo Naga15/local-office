@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy lock: this page cannot connect to the internet. No script, picture, font or request can
+     load from anywhere else, so documents cannot be sent anywhere even by mistake. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Local Docs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M19 10h18l10 10v34H19z' fill='%23fff'/%3E%3Cpath d='M25 30h16M25 38h16M25 46h10' stroke='%232563eb' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/*@include common/base.css*/
+
+/* ---- Local Docs ---- */
+:root { --brand: #2563eb; --pw: 8.5in; --pm: 1in; --zoom: 1; }
+#main { flex: 1; overflow: auto; position: relative; padding: 26px 20px 60px; }
+.page { background: #fff; color: #000; width: var(--pw); min-height: calc(var(--pw) * 1.294); padding: var(--pm); margin: 0 auto;
+        box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 4px 14px rgba(0,0,0,.08); zoom: var(--zoom); cursor: text; }
+body.dark .page { box-shadow: 0 0 0 1px #2b3138, 0 4px 18px rgba(0,0,0,.5); }
+
+#doc { outline: none; min-height: 3in; font: 11pt/1.15 Calibri, Carlito, "Segoe UI", Arial, sans-serif; color: #000;
+       white-space: pre-wrap; overflow-wrap: break-word; tab-size: 8; caret-color: #000; }
+#doc > :first-child { margin-top: 0; }
+#doc p { margin: 0 0 8pt; }
+#doc p.title { font-size: 26pt; line-height: 1.1; margin: 0 0 6pt; letter-spacing: -.01em; }
+#doc h1, #doc h2, #doc h3, #doc h4 { font-weight: normal; color: #2F5496; margin: 12pt 0 4pt; line-height: 1.15; }
+#doc h1 { font-size: 16pt; } #doc h2 { font-size: 13pt; } #doc h3 { font-size: 12pt; color: #1F3763; } #doc h4 { font-size: 11pt; font-style: italic; }
+#doc blockquote { margin: 10pt 0.6in 8pt; font-style: italic; color: #404040; }
+#doc pre { font: 10pt/1.3 Consolas, "Courier New", monospace; background: #f2f2f2; padding: 6pt 8pt; margin: 0 0 8pt; white-space: pre-wrap; }
+#doc code { font-family: Consolas, "Courier New", monospace; }
+#doc ul, #doc ol { margin: 0 0 8pt; padding-left: 0.5in; }
+#doc li > ul, #doc li > ol, #doc ul > ul, #doc ol > ol, #doc ul > ol, #doc ol > ul { margin: 0; }
+#doc li { margin: 0; } #doc li > p { margin: 0; }
+#doc ul { list-style-type: disc; } #doc ul ul { list-style-type: circle; } #doc ul ul ul { list-style-type: square; }
+#doc ol { list-style-type: decimal; } #doc ol ol { list-style-type: lower-alpha; } #doc ol ol ol { list-style-type: lower-roman; }
+#doc a { color: #0563C1; text-decoration: underline; }
+#doc table { border-collapse: collapse; width: 100%; margin: 0 0 8pt; table-layout: fixed; }
+#doc td, #doc th { border: 1px solid #808080; padding: 2pt 5.4pt; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+#doc th { font-weight: bold; }
+#doc td > p:last-child, #doc th > p:last-child { margin-bottom: 0; }
+#doc td.cell-sel, #doc th.cell-sel { box-shadow: inset 0 0 0 9999px rgba(37,99,235,.14); }
+#doc img { max-width: 100%; height: auto; vertical-align: bottom; }
+#doc img.img-sel { outline: 2px solid #2563eb; outline-offset: 1px; }
+#doc hr { border: 0; border-top: 1px solid #000; margin: 4pt 0 8pt; }
+#doc .page-break { display: block; height: 0; margin: 22px calc(-1 * var(--pm)); border-top: 1px dashed #b5b5b5; position: relative; user-select: none; }
+#doc .page-break::after { content: "Page break"; position: absolute; left: 50%; top: -9px; transform: translateX(-50%); background: #fff; color: #8a8a8a; font: 11px "Segoe UI", system-ui, sans-serif; padding: 0 8px; }
+#doc ::selection { background: #b3d1ff; }
+::highlight(find-all) { background: #fff0a8; }
+::highlight(find-cur) { background: #ffb347; }
+
+/* picture handle */
+#imgHandle { position: absolute; width: 12px; height: 12px; background: #2563eb; border: 2px solid #fff; border-radius: 2px; cursor: nwse-resize; z-index: 20; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+
+/* find panel */
+#find { position: absolute; top: 10px; right: 22px; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--pop); padding: 10px; width: 330px; }
+#find .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+#find input[type=text] { flex: 1; min-width: 0; }
+#find .count { color: var(--muted); font-size: 12px; min-width: 64px; text-align: right; }
+#find label { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+#find button { padding: 4px 9px; }
+
+#bar select#styleSel { width: 128px; } #bar select#fontSel { width: 140px; } #bar select#sizeSel { width: 62px; }
+#bar .tb b, #bar .tb i, #bar .tb u, #bar .tb s { font-size: 15px; font-family: Georgia, serif; }
+.tgrid { display: grid; grid-template-columns: repeat(8, 18px); gap: 3px; padding: 6px; }
+.tgrid span { width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--field); }
+.tgrid span.on { background: var(--accent-soft); border-color: var(--accent); }
+
+@media print {
+  #main { padding: 0; overflow: visible; }
+  .page { box-shadow: none !important; width: auto; min-height: 0; padding: 0; margin: 0; zoom: 1; }
+  #doc .page-break { border: 0; margin: 0; break-after: page; }
+  #doc .page-break::after { display: none; }
+  #doc img.img-sel { outline: none; }
+  #imgHandle, #find { display: none !important; }
+}
+</style>
+<style id="pageRule">@page { size: 8.5in 11in; margin: 1in; }</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><div class="logo" data-icon="docs"></div><span>Local Docs</span></div>
+  <input id="fileName" type="text" value="Untitled document" spellcheck="false" aria-label="Document name">
+  <span id="saveState"></span>
+  <div class="grow"></div>
+  <button class="tb" id="bNew" title="New document" data-icon="new"></button>
+  <button class="tb" id="bOpen" title="Open a Word, web page or text file" data-icon="open" data-key="Ctrl+O"></button>
+  <button class="tb labelled" id="bSave" title="Save as a Word file" data-icon="save" data-key="Ctrl+S">Save</button>
+  <button class="tb labelled" id="bExport" title="Save a copy in another format" data-icon="download">Export</button>
+  <button class="tb" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"></button>
+  <button class="tb" id="bFind" title="Find and replace" data-icon="search" data-key="Ctrl+F"></button>
+  <button class="tb" id="bSetup" title="Page size, margins and page numbers" data-icon="page"></button>
+  <button class="tb" id="bTheme" title="Dark or light" data-icon="moon"></button>
+  <button class="tb" id="bHelp" title="About Local Docs and keyboard shortcuts" data-icon="help"></button>
+</header>
+<div id="bar" role="toolbar" aria-label="Formatting">
+  <button class="tb" data-cmd="undo" title="Undo" data-icon="undo" data-key="Ctrl+Z"></button>
+  <button class="tb" data-cmd="redo" title="Redo" data-icon="redo" data-key="Ctrl+Y"></button>
+  <span class="sep"></span>
+  <select id="styleSel" title="Paragraph style">
+    <option value="Normal">Normal text</option><option value="Title">Title</option>
+    <option value="Heading1">Heading 1</option><option value="Heading2">Heading 2</option>
+    <option value="Heading3">Heading 3</option><option value="Heading4">Heading 4</option>
+    <option value="Quote">Quote</option><option value="Code">Code</option>
+  </select>
+  <select id="fontSel" title="Font"></select>
+  <select id="sizeSel" title="Font size"></select>
+  <span class="sep"></span>
+  <button class="tb" data-cmd="bold" title="Bold" data-key="Ctrl+B"><b>B</b></button>
+  <button class="tb" data-cmd="italic" title="Italic" data-key="Ctrl+I"><i>I</i></button>
+  <button class="tb" data-cmd="underline" title="Underline" data-key="Ctrl+U"><u>U</u></button>
+  <button class="tb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+  <button class="tb swatch-btn" id="bColor" title="Text color"><b style="font-family:Georgia,serif">A</b><span class="bar" id="colorBar" style="background:#e11d48"></span></button>
+  <button class="tb swatch-btn" id="bHilite" title="Highlight" data-icon="highlight"><span class="bar" id="hiliteBar" style="background:#fde047"></span></button>
+  <button class="tb" id="bMore" title="More text options" data-icon="chevron"></button>
+  <span class="sep"></span>
+  <button class="tb" data-cmd="justifyLeft" title="Align left" data-icon="alignLeft" data-key="Ctrl+Shift+L"></button>
+  <button class="tb" data-cmd="justifyCenter" title="Center" data-icon="alignCenter" data-key="Ctrl+Shift+E"></button>
+  <button class="tb" data-cmd="justifyRight" title="Align right" data-icon="alignRight" data-key="Ctrl+Shift+R"></button>
+  <button class="tb" data-cmd="justifyFull" title="Justify" data-icon="justify" data-key="Ctrl+Shift+J"></button>
+  <span class="sep"></span>
+  <button class="tb" data-cmd="insertUnorderedList" title="Bulleted list" data-icon="bullets" data-key="Ctrl+Shift+8"></button>
+  <button class="tb" data-cmd="insertOrderedList" title="Numbered list" data-icon="numbers" data-key="Ctrl+Shift+7"></button>
+  <button class="tb" data-cmd="outdent" title="Decrease indent" data-icon="outdent" data-key="Shift+Tab"></button>
+  <button class="tb" data-cmd="indent" title="Increase indent" data-icon="indent" data-key="Tab"></button>
+  <span class="sep"></span>
+  <button class="tb" id="bLink" title="Link" data-icon="link" data-key="Ctrl+K"></button>
+  <button class="tb" id="bImage" title="Picture" data-icon="image"></button>
+  <button class="tb" id="bTable" title="Table" data-icon="table"></button>
+  <button class="tb" id="bInsert" title="Line, page break, date" data-icon="plus"></button>
+  <span class="sep"></span>
+  <button class="tb" data-cmd="clear" title="Clear formatting" data-icon="clear" data-key="Ctrl+\"></button>
+</div>
+<div id="banner" class="banner" hidden><span class="grow" id="bannerText"></span></div>
+<main id="main">
+  <div class="page"><div id="doc" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Document"><p><br></p></div></div>
+  <div id="find" hidden>
+    <div class="row"><input type="text" id="findQ" placeholder="Find" aria-label="Find"><span class="count" id="findCount"></span>
+      <button id="findPrev" title="Previous (Shift+Enter)" data-icon="up"></button><button id="findNext" title="Next (Enter)" data-icon="down"></button>
+      <button id="findClose" title="Close (Esc)" data-icon="x"></button></div>
+    <div class="row"><input type="text" id="findR" placeholder="Replace with" aria-label="Replace with">
+      <button id="findRep">Replace</button><button id="findAll">All</button></div>
+    <label><input type="checkbox" id="findCase"> Match case</label>
+  </div>
+</main>
+<footer id="status">
+  <span id="counts">0 words</span>
+  <span id="pageInfo"></span>
+  <span class="grow"></span>
+  <button id="zoomOut" title="Zoom out">−</button><button id="zoomVal" title="Reset zoom">100%</button><button id="zoomIn" title="Zoom in">+</button>
+</footer>
+<script>
+/*@include common/core.js*/
+/*@include docs/docx.js*/
+/*@include docs/docs.js*/
+</script>
+</body>
+</html>
