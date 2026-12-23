@@ -23,6 +23,8 @@ Download from the [Releases page](../../releases):
 
 Chrome or Edge is recommended. There, **Save** writes straight back into a file you opened with the app's **Open** button. Other browsers download a copy instead.
 
+**AutoSave** (the switch at the top, on unless you turn it off) writes your changes into the file a moment after each change, like Word's AutoSave. It works in Chrome and Edge once a file is open or saved; a file that lost parts on opening is never overwritten. Without a file, your work is kept in the browser until you press Save.
+
 On Windows, a file opened from File Explorer (**Open with** > Local Docs, or after you make Local Docs the default app for .docx in Settings > Apps > Default apps) opens straight away. A web page cannot write to a file it was handed this way, so **Save** then asks where to keep it: choose the same file to replace it.
 The installed apps open each page from one fixed place, so the browser keeps your unsaved work between launches.
 

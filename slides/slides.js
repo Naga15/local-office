@@ -1,5 +1,5 @@
 /* Local Slides: an offline presentation editor that opens and saves PowerPoint (.pptx) files. */
-const APP = 'slides', NAME = 'Local Slides', VERSION = '1.0.0';
+const APP = 'slides', NAME = 'Local Slides', VERSION = '1.1.0';
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const PPTX_TYPES = [{ description: 'PowerPoint presentation', accept: { [PPTX_MIME]: ['.pptx'] } }];
 const OPEN_TYPES = [{ description: 'Presentations', accept: { [PPTX_MIME]: ['.pptx'], 'application/vnd.openxmlformats-officedocument.presentationml.slideshow': ['.ppsx'], 'application/vnd.openxmlformats-officedocument.presentationml.template': ['.potx'] } }];
@@ -1504,11 +1504,11 @@ function printCmd() {
 function updateSaveState() {
   document.title = `${S.name} – ${NAME}`;
   if ($('#fileName') !== document.activeElement) $('#fileName').value = S.name;
-  $('#saveState').textContent = S.dirty ? (S.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (S.saved || '');
-  $('#saveState').title = S.dirty ? 'Your work is kept in this browser until you save it as a file.' : '';
+  $('#saveState').textContent = AutoSave.label(S) || (S.dirty ? (S.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (S.saved || ''));
+  $('#saveState').title = AutoSave.tip(S) || (S.dirty ? 'Your work is kept in this browser until you save it as a file.' + (S.handle || !AutoSave.on ? '' : ' AutoSave starts after you save it once.') : '');
 }
 let draftTimer = 0;
-function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 900); }
+function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 900); AutoSave.changed(); }
 function draftValue() {
   const used = usedMedia();
   return { name: S.name, deck: JSON.stringify(deck), media: [...media].filter(([id]) => used.has(id)), dirty: S.dirty, saved: S.saved, time: Date.now(), cur: S.cur };
@@ -1636,6 +1636,7 @@ function buildSelects() {
 function wire() {
   const on = (id, fn) => $('#' + id).addEventListener('click', fn);
   $('#stageWrap').append(h('textarea', { id: 'kbd', 'aria-hidden': 'true', tabindex: '-1' }));
+  AutoSave.init({ app: APP, get: () => S, blob: () => exportPptx(deck, media, S.name), refresh: updateSaveState, draft: saveDraft, save: () => save(), banner: showBanner });
   on('bNew', newPresentation); on('bOpen', openDeck); on('bSave', () => save()); on('bExport', e => exportMenu(e.currentTarget));
   on('bPrint', printCmd); on('bPresent', () => present(true)); on('bTheme', toggleTheme);
   on('bHelp', () => aboutDialog({ name: NAME, version: VERSION, what: 'Make and present slides, and open and save PowerPoint files, without the internet.', shortcuts: [
@@ -2049,4 +2050,4 @@ async function makeForeignPptx() {
   ]);
 }
 
-if (SELFTEST) runSelftest(slidesSelftest); else boot();
+if (SELFTEST) runSelftest(async () => { await slidesSelftest(); await autoSaveSelftest(S, 'pptx'); }); else boot();

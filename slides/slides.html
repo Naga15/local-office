@@ -113,14 +113,15 @@ body.dark #stage { box-shadow: 0 0 0 1px #2b3138, 0 6px 20px rgba(0,0,0,.5); }
 <body>
 <header id="top">
   <div class="brand"><div class="logo" data-icon="slides"></div><span>Local Slides</span></div>
+  <button class="autosave" id="bAutoSave" role="switch" aria-checked="true">AutoSave <span class="sw"></span><span class="st">On</span></button>
   <input id="fileName" type="text" value="Untitled presentation" spellcheck="false" aria-label="Presentation name">
   <span id="saveState"></span>
   <div class="grow"></div>
-  <button class="tb" id="bNew" title="New presentation" data-icon="new"></button>
-  <button class="tb" id="bOpen" title="Open a PowerPoint file" data-icon="open" data-key="Ctrl+O"></button>
+  <button class="tb labelled" id="bNew" title="Start a new presentation" data-icon="new"><span class="lbl">New</span></button>
+  <button class="tb labelled" id="bOpen" title="Open a PowerPoint file" data-icon="open" data-key="Ctrl+O"><span class="lbl">Open</span></button>
   <button class="tb labelled" id="bSave" title="Save as a PowerPoint file" data-icon="save" data-key="Ctrl+S">Save</button>
   <button class="tb labelled" id="bExport" title="Save a copy, or as PDF or text" data-icon="download">Export</button>
-  <button class="tb" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"></button>
+  <button class="tb labelled" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"><span class="lbl opt">Print</span></button>
   <button class="tb labelled" id="bPresent" title="Present from this slide (Shift+F5); F5 starts from the beginning" data-icon="play">Present</button>
   <button class="tb" id="bTheme" title="Dark or light" data-icon="moon"></button>
   <button class="tb" id="bHelp" title="About Local Slides and keyboard shortcuts" data-icon="help"></button>

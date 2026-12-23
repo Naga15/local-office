@@ -342,6 +342,113 @@ async function saveBlob(blob, name, types, handle, askWhere) {
   downloadBlob(blob, name);
   return { handle: null, name, downloaded: true };
 }
+/* ---------- AutoSave: like the switch in Word. A moment after each change, the open file is written again. ----------
+   It only writes to a file the person chose (with Open, or with Save in Chrome or Edge), and only when the
+   app kept that file because nothing in it was lost on opening. Without a file, the work is still kept in
+   this browser (see crash recovery below) and AutoSave starts after the first Save. */
+const AutoSave = {
+  on: true, timer: 0, busy: false, gen: 0, state: '', error: '', asked: null, cfg: null,
+  // cfg: {app, get: () => state with handle/dirty/saved, blob: async () => Blob, refresh, draft, save, banner}
+  init(cfg) {
+    this.cfg = cfg;
+    if (!SELFTEST) try { this.on = localStorage.getItem('lo-autosave-' + cfg.app) !== 'off'; } catch {}
+    const b = document.getElementById('bAutoSave');
+    if (b && !b.dataset.wired) { b.dataset.wired = '1'; b.addEventListener('click', e => { if (e.detail) b.blur(); this.toggle(); }); }   // after a mouse click, typing goes back to the document
+    this.paint();
+  },
+  paint() {
+    const b = document.getElementById('bAutoSave'); if (!b) return;
+    b.setAttribute('aria-checked', String(this.on));
+    b.querySelector('.st').textContent = this.on ? 'On' : 'Off';
+    b.title = this.on ? 'AutoSave is on: changes are saved to your file as you work. Click to turn it off.'
+      : 'AutoSave is off: press Save to write your changes to the file. Click to turn it on.';
+  },
+  async toggle() {
+    this.on = !this.on;
+    if (!SELFTEST) try { localStorage.setItem('lo-autosave-' + this.cfg.app, this.on ? 'on' : 'off'); } catch {}
+    this.paint(); this.state = '';
+    if (this.on) {
+      const st = this.cfg.get();
+      // This click lets the browser ask where to save, or ask to write to the file.
+      if (!st.handle || st.dirty) await this.cfg.save();
+      else toast('AutoSave is on. Changes are saved to ' + st.handle.name + ' as you work.');
+    } else toast('AutoSave is off. Press Save (Ctrl+S) to save your changes.');
+    this.cfg.refresh();
+  },
+  changed() {
+    this.gen++;
+    if (!this.on || SELFTEST || !this.cfg) return;
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.run(), 1500);
+  },
+  async canWrite(handle) {
+    if (!handle || typeof handle.createWritable !== 'function') return false;
+    if (typeof handle.queryPermission !== 'function') return true;
+    try { return (await handle.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch { return false; }
+  },
+  async run() {
+    clearTimeout(this.timer);
+    const st = this.cfg.get();
+    if (!this.on || !st.dirty || !st.handle) return false;
+    if (this.busy) { this.changed(); return false; }
+    if (!(await this.canWrite(st.handle))) { this.state = 'blocked'; this.cfg.refresh(); this.askToWrite(st.handle); return false; }
+    this.busy = true; this.state = 'saving'; this.cfg.refresh();
+    const g = this.gen, handle = st.handle;
+    try {
+      const blob = await this.cfg.blob();
+      const w = await handle.createWritable(); await w.write(blob); await w.close();
+      if (this.cfg.get().handle === handle) {
+        st.saved = 'Saved to ' + handle.name;
+        if (this.gen === g) st.dirty = false;
+      }
+      this.state = '';
+    } catch (e) { this.state = 'failed'; this.error = (e && e.message) || String(e); }
+    finally { this.busy = false; }
+    this.cfg.refresh(); this.cfg.draft();
+    if (this.state === '' && this.cfg.get().dirty) this.changed();   // more changes came in while saving
+    return this.state === '';
+  },
+  // Writing to a file needs the person's OK once per file (a browser rule), and only a click can ask for it.
+  askToWrite(handle) {
+    if (this.asked === handle) return;
+    this.asked = handle;
+    this.cfg.banner(`AutoSave needs your OK to save changes to "${handle.name}".`, [{ label: 'Allow', run: async () => {
+      try { if ((await handle.requestPermission({ mode: 'readwrite' })) === 'granted') { this.state = ''; await this.run(); } }
+      catch (e) { this.state = 'failed'; this.error = (e && e.message) || String(e); this.cfg.refresh(); }
+    } }]);
+  },
+  // Words for the save state next to the file name, or '' to use the app's own.
+  label(st) {
+    if (!this.on || !st.handle) return '';
+    if (this.state === 'blocked' && st.dirty) return 'AutoSave is waiting for your OK';
+    if (this.state === 'failed' && st.dirty) return 'AutoSave could not save: press Save';
+    if (this.busy || st.dirty) return 'Saving…';
+    return '';
+  },
+  tip(st) { return this.on && this.state === 'failed' && st.dirty ? this.error : ''; },
+};
+// A small switch for AutoSave and a check that it writes the file, for each app's self-test.
+async function autoSaveSelftest(st, ext) {
+  let written = null, perm = 'granted';
+  const fake = { name: 'autosave-test.' + ext, queryPermission: async () => perm, requestPermission: async () => perm,
+    createWritable: async () => ({ write: async b => { written = b; }, close: async () => {} }) };
+  const was = { handle: st.handle, dirty: st.dirty, saved: st.saved, on: AutoSave.on };
+  AutoSave.on = true; AutoSave.paint(); AutoSave.asked = fake;
+  st.handle = fake; st.dirty = true;
+  ok('autosave: switch shows on', document.getElementById('bAutoSave').getAttribute('aria-checked') === 'true');
+  await AutoSave.run();
+  const head = written ? new Uint8Array(await written.slice(0, 2).arrayBuffer()) : [];
+  ok('autosave: writes the file', head[0] === 0x50 && head[1] === 0x4B);
+  ok('autosave: marks it saved', st.dirty === false && st.saved === 'Saved to ' + fake.name);
+  written = null; perm = 'prompt'; st.dirty = true;
+  await AutoSave.run();
+  ok('autosave: waits for permission', written === null && st.dirty === true && /waiting/.test(document.getElementById('saveState').textContent));
+  perm = 'granted'; AutoSave.on = false; AutoSave.state = '';
+  await AutoSave.run();
+  ok('autosave: off writes nothing', written === null && st.dirty === true);
+  Object.assign(st, { handle: was.handle, dirty: was.dirty, saved: was.saved });
+  AutoSave.on = was.on; AutoSave.asked = null; AutoSave.state = ''; AutoSave.paint(); AutoSave.cfg.refresh();
+}
+
 // A file handed over by the Windows program, for "Open with" in File Explorer. The program puts
 // window.__LO_OPEN = {name, path, b64} into its own copy of the page, because a page cannot read
 // a file from disk by its path. Returns {file, path} once, or null.
@@ -467,6 +574,8 @@ function aboutDialog({ name, version, what, shortcuts = [], repo }) {
     `<p>${htmlEsc(what)}</p>
      <p><b>Your files stay on your computer.</b> ${htmlEsc(name)} works without the internet, and this page is locked so it cannot
      connect to anything: no uploads, no tracking, no ads, no account.</p>
+     <p><b>AutoSave</b> (the switch next to the name) saves your changes into your file as you work, once the file is open
+     or saved in Chrome or Edge. Until then, and in other browsers, your work is kept in this browser until you press Save.</p>
      <p class="muted">Free and open source under the MIT licence${repo ? ` (${htmlEsc(repo)})` : ''}. Provided "as is", without warranty of any kind.
      Keep copies of important files.</p>${sc}` });
 }

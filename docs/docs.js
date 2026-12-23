@@ -1,5 +1,5 @@
 /* Local Docs: a document editor that opens and saves Word (.docx) files, all on this computer. */
-const APP = 'docs', NAME = 'Local Docs', VERSION = '1.0.0';
+const APP = 'docs', NAME = 'Local Docs', VERSION = '1.1.0';
 const ed = $('#doc'), mainEl = $('#main');
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const DOCX_TYPES = [{ description: 'Word document', accept: { [DOCX_MIME]: ['.docx'] } }];
@@ -604,11 +604,11 @@ async function setupDialog() {
 function updateSaveState() {
   document.title = `${S.name} – ${NAME}`;
   if ($('#fileName') !== document.activeElement) $('#fileName').value = S.name;
-  $('#saveState').textContent = S.dirty ? (S.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (S.saved || '');
-  $('#saveState').title = S.dirty ? 'Your work is kept in this browser until you save it as a file.' : '';
+  $('#saveState').textContent = AutoSave.label(S) || (S.dirty ? (S.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (S.saved || ''));
+  $('#saveState').title = AutoSave.tip(S) || (S.dirty ? 'Your work is kept in this browser until you save it as a file.' + (S.handle || !AutoSave.on ? '' : ' AutoSave starts after you save it once.') : '');
 }
 let draftTimer = 0;
-function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 800); }
+function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 800); AutoSave.changed(); }
 async function saveDraft() {
   clearTimeout(draftTimer);
   const v = { name: S.name, html: ed.innerHTML, setup: S.setup, dirty: S.dirty, saved: S.saved, time: Date.now(), zoom: S.zoom };
@@ -873,6 +873,7 @@ function wire() {
   $('#bInsert').addEventListener('click', e => insertMenu(e.currentTarget));
   $('#bNew').addEventListener('click', newDoc);
   $('#bOpen').addEventListener('click', openDoc);
+  AutoSave.init({ app: APP, get: () => S, blob: () => exportDocx(ed, S.setup, S.name), refresh: updateSaveState, draft: saveDraft, save: () => save(), banner: showBanner });
   $('#bSave').addEventListener('click', () => save());
   $('#bExport').addEventListener('click', e => exportMenu(e.currentTarget));
   $('#bPrint').addEventListener('click', () => window.print());
@@ -1028,4 +1029,4 @@ async function docsSelftest() {
   ok('old .doc files get a clear message', refused);
 }
 
-if (SELFTEST) runSelftest(docsSelftest); else boot().catch(e => { console.error(e); toast('Local Docs could not start: ' + e.message, 8000); });
+if (SELFTEST) runSelftest(async () => { await docsSelftest(); await autoSaveSelftest(S, 'docx'); }); else boot().catch(e => { console.error(e); toast('Local Docs could not start: ' + e.message, 8000); });

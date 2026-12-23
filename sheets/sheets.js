@@ -1,5 +1,5 @@
 /* Local Sheets: a spreadsheet that opens and saves Excel (.xlsx) and CSV files, all on this computer. */
-const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.0.0';
+const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.1.0';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XLSX_TYPES = [{ description: 'Excel workbook', accept: { [XLSX_MIME]: ['.xlsx'] } }];
 const CSV_TYPES = [{ description: 'CSV file', accept: { 'text/csv': ['.csv'] } }];
@@ -1620,11 +1620,11 @@ function onGridKey(e) {
 function updateSaveState() {
   document.title = `${ST.name} – ${NAME}`;
   if ($('#fileName') !== document.activeElement) $('#fileName').value = ST.name;
-  $('#saveState').textContent = ST.dirty ? (ST.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (ST.saved || '');
-  $('#saveState').title = ST.dirty ? 'Your work is kept in this browser until you save it as a file.' : '';
+  $('#saveState').textContent = AutoSave.label(ST) || (ST.dirty ? (ST.handle ? 'Unsaved changes' : 'Not saved to a file yet') : (ST.saved || ''));
+  $('#saveState').title = AutoSave.tip(ST) || (ST.dirty ? 'Your work is kept in this browser until you save it as a file.' + (ST.handle || !AutoSave.on ? '' : ' AutoSave starts after you save it once.') : '');
 }
 let draftTimer = 0;
-function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 900); }
+function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 900); AutoSave.changed(); }
 function draftBook() {
   saveView();
   return { sheets: book.sheets.map(s => ({ name: s.name, cells: s.cells, colW: s.colW, rowH: s.rowH, defW: s.defW, defH: s.defH, merges: s.merges, freeze: s.freeze, charts: s.charts, manualRows: [...(s.manualRows || [])], view: s._view })),
@@ -1833,6 +1833,7 @@ const run = fn => () => { if (E && !commitEdit()) return; fn(); };
 function wire() {
   $('#bNew').addEventListener('click', newBookCmd);
   $('#bOpen').addEventListener('click', openBookCmd);
+  AutoSave.init({ app: APP, get: () => ST, blob: () => exportXlsx(book, calc), refresh: updateSaveState, draft: saveDraft, save: () => save(), banner: showBanner });
   $('#bSave').addEventListener('click', () => save());
   $('#bExport').addEventListener('click', e => exportMenu(e.currentTarget));
   $('#bPrint').addEventListener('click', () => printCmd());
@@ -2145,4 +2146,4 @@ function setStyleAt(r, c, patch) {
   act('Format', () => putCell(book.active, r, c, { ...(old || {}), s: styleIndex(book, { ...stOf(old), ...patch }) }));
 }
 
-if (SELFTEST) runSelftest(sheetsSelftest); else boot().catch(e => { console.error(e); toast('Local Sheets could not start: ' + e.message, 8000); });
+if (SELFTEST) runSelftest(async () => { await sheetsSelftest(); await autoSaveSelftest(ST, 'xlsx'); }); else boot().catch(e => { console.error(e); toast('Local Sheets could not start: ' + e.message, 8000); });

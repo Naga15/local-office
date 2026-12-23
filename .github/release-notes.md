@@ -13,7 +13,7 @@ Free documents, spreadsheets and slides that stay on your own computer. Nothing 
 | Other Linux | **Local-Office-linux.tar.gz**: unpack, then `bash linux/install-linux.sh` |
 | Any computer | **Local-Docs.html**, **Local-Sheets.html**, **Local-Slides.html**: double-click to open in your browser, nothing to install |
 
-Chrome or Edge is recommended: there, Save writes straight back into the file you opened. In other browsers, saving downloads a copy.
+Chrome or Edge is recommended: there, Save writes straight back into the file you opened, and the **AutoSave** switch saves your changes into it as you work. In other browsers, saving downloads a copy.
 
 The downloads are not code-signed. On Windows, if you see "Windows protected your PC", click **More info** > **Run anyway**. On a Mac, if it says it cannot check the app, open **System Settings > Privacy & Security** and click **Open Anyway**.
 

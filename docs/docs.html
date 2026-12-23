@@ -80,16 +80,17 @@ body.dark .page { box-shadow: 0 0 0 1px #2b3138, 0 4px 18px rgba(0,0,0,.5); }
 <body>
 <header id="top">
   <div class="brand"><div class="logo" data-icon="docs"></div><span>Local Docs</span></div>
+  <button class="autosave" id="bAutoSave" role="switch" aria-checked="true">AutoSave <span class="sw"></span><span class="st">On</span></button>
   <input id="fileName" type="text" value="Untitled document" spellcheck="false" aria-label="Document name">
   <span id="saveState"></span>
   <div class="grow"></div>
-  <button class="tb" id="bNew" title="New document" data-icon="new"></button>
-  <button class="tb" id="bOpen" title="Open a Word, web page or text file" data-icon="open" data-key="Ctrl+O"></button>
+  <button class="tb labelled" id="bNew" title="Start a new document" data-icon="new"><span class="lbl">New</span></button>
+  <button class="tb labelled" id="bOpen" title="Open a Word, web page or text file" data-icon="open" data-key="Ctrl+O"><span class="lbl">Open</span></button>
   <button class="tb labelled" id="bSave" title="Save as a Word file" data-icon="save" data-key="Ctrl+S">Save</button>
   <button class="tb labelled" id="bExport" title="Save a copy in another format" data-icon="download">Export</button>
-  <button class="tb" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"></button>
-  <button class="tb" id="bFind" title="Find and replace" data-icon="search" data-key="Ctrl+F"></button>
-  <button class="tb" id="bSetup" title="Page size, margins and page numbers" data-icon="page"></button>
+  <button class="tb labelled" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"><span class="lbl opt">Print</span></button>
+  <button class="tb labelled" id="bFind" title="Find and replace" data-icon="search" data-key="Ctrl+F"><span class="lbl opt">Find</span></button>
+  <button class="tb labelled" id="bSetup" title="Page size, margins and page numbers" data-icon="page"><span class="lbl opt">Page setup</span></button>
   <button class="tb" id="bTheme" title="Dark or light" data-icon="moon"></button>
   <button class="tb" id="bHelp" title="About Local Docs and keyboard shortcuts" data-icon="help"></button>
 </header>
