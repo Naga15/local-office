@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy lock: this page cannot connect to the internet. No script, picture, font or request can
+     load from anywhere else, so presentations cannot be sent anywhere even by mistake. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Local Slides</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9480f'/%3E%3Crect x='11' y='15' width='42' height='28' rx='3' fill='%23fff'/%3E%3Cpath d='M32 43v8M24 52h16' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M19 35l7-8 5 5 4-4 7 7' stroke='%23d9480f' stroke-width='3' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/*@include common/base.css*/
+
+/* ---- Local Slides ---- */
+:root { --brand: #d9480f; }
+#work { flex: 1; display: flex; min-height: 0; }
+#rail { width: 190px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 10px 10px 40px 4px; outline: none; }
+.thumbRow { display: flex; gap: 4px; align-items: flex-start; margin-bottom: 10px; position: relative; }
+.thumbRow .num { width: 22px; text-align: right; font-size: 12px; color: var(--muted); padding-top: 2px; flex: none; }
+.thumbRow .thumb { flex: none; position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; background: #fff; }
+.thumbRow.cur .thumb { box-shadow: 0 0 0 2.5px var(--brand); }
+.thumbRow.hid .thumb > .slide { opacity: .4; }
+.thumbRow.hid .num { text-decoration: line-through; }
+.thumbRow.dropBefore::before { content: ""; position: absolute; left: 26px; right: 0; top: -6px; height: 3px; border-radius: 2px; background: var(--brand); }
+.thumbRow.dropAfter::after { content: ""; position: absolute; left: 26px; right: 0; bottom: -7px; height: 3px; border-radius: 2px; background: var(--brand); }
+#railAdd { width: calc(100% - 26px); margin-left: 26px; }
+
+#center { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#stageWrap { flex: 1; overflow: auto; position: relative; min-height: 0; outline: none; }
+#stagePad { position: relative; margin: 0 auto; }
+#stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 6px 20px rgba(0,0,0,.1); }
+body.dark #stage { box-shadow: 0 0 0 1px #2b3138, 0 6px 20px rgba(0,0,0,.5); }
+#overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+#notesWrap { flex: none; border-top: 1px solid var(--line); background: var(--panel); position: relative; }
+#notesGrip { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 2; }
+#notes { width: 100%; height: 86px; border: 0; border-radius: 0; resize: none; padding: 8px 14px; background: transparent; display: block; }
+#notes:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* a slide (shared by the editor, thumbnails, the show and printing) */
+.slide { position: relative; overflow: hidden; background: #fff; color: #000; background-size: cover; background-position: center; text-rendering: optimizeLegibility; }
+.slide .el { position: absolute; box-sizing: border-box; }
+.slide .el > svg.geo { position: absolute; left: 0; top: 0; overflow: visible; }
+.slide .el > img { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+.slide .el.image { overflow: hidden; }
+.slide .tx { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: visible; outline: none; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; cursor: inherit;
+  counter-reset: n0 n1 n2 n3 n4 n5 n6 n7 n8; }
+.slide .el.auto { height: auto !important; }
+.slide .el.auto > .tx { position: relative; inset: auto; }
+.slide .p { --lv: 0; position: relative; margin: 0; padding-left: calc(var(--lv) * 27px); min-height: 1em; }
+.slide .p[data-bu] { padding-left: calc((var(--lv) + 1) * 27px); }
+.slide .p[data-bu]::before { content: attr(data-bu); position: absolute; left: calc(var(--lv) * 27px); }
+.slide .p[data-bu="num"]::before { content: counter(n0) "."; }
+.slide .p.e::before { visibility: hidden; }
+.slide .tx[contenteditable="true"] .p::before, .slide .el.hinted .p::before { visibility: visible; }
+.slide .tx > .p:first-child { margin-top: 0 !important; }
+.slide table { border-collapse: collapse; table-layout: fixed; position: absolute; left: 0; top: 0; }
+.slide td { padding: 3.6px 7.2px; vertical-align: top; overflow: hidden; }
+.slide td > .tx { position: relative; inset: auto; display: block; min-height: 1em; }
+.slide .tx[contenteditable="true"] { cursor: text; caret-color: currentColor; }
+.slide .tx[contenteditable="true"] ::selection { background: rgba(59,130,246,.35); }
+.slide .hint { color: #9aa1ab; position: absolute; pointer-events: none; white-space: nowrap; }
+.slide .hintBox { position: absolute; inset: 0; border: 1px dashed #a9b0b9; pointer-events: none; }
+.slide.dark .hint { color: #7c8591; } .slide.dark .hintBox { border-color: #5d6670; }
+
+/* selection overlay */
+.selBox { position: absolute; border: 1.5px solid var(--sel-c, #2563eb); pointer-events: none; }
+.selBox.edit { border-style: dashed; }
+.hnd { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: #fff; border: 1.5px solid #2563eb; border-radius: 2px; pointer-events: auto; }
+.hnd.rot { border-radius: 50%; cursor: grab; }
+.hnd.pt { border-radius: 50%; cursor: move; }
+.guide { position: absolute; background: #e8590c; pointer-events: none; }
+.marquee { position: absolute; border: 1px solid #2563eb; background: rgba(37,99,235,.08); pointer-events: none; }
+
+/* toolbar bits */
+#bar select#fontSel { width: 132px; } #bar select#sizeSel { width: 60px; }
+#bar .tb b, #bar .tb i, #bar .tb u, #bar .tb s { font-size: 15px; font-family: Georgia, serif; }
+#bar .tb.txt { padding: 0 8px; font-size: 13px; }
+.shapeGrid { display: grid; grid-template-columns: repeat(6, 34px); gap: 4px; padding: 6px; }
+.shapeGrid button { width: 34px; height: 30px; padding: 3px; display: grid; place-items: center; border: 1px solid transparent; background: none; border-radius: 6px; }
+.shapeGrid button:hover { background: var(--hover); border-color: var(--line-strong); }
+.shapeGrid svg { width: 24px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.tgrid { display: grid; grid-template-columns: repeat(8, 18px); gap: 3px; padding: 6px; }
+.tgrid span { width: 18px; height: 18px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--field); }
+.tgrid span.on { background: var(--accent-soft); border-color: var(--accent); }
+.layoutGrid { display: grid; grid-template-columns: repeat(3, 120px); gap: 8px; padding: 8px; }
+.layoutGrid button { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 5px; font-size: 12px; border-radius: 7px; }
+.layoutGrid .lthumb { height: 64px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); position: relative; }
+.themeRow { display: grid; grid-template-columns: repeat(3, 150px); gap: 8px; padding: 8px; }
+.themeRow button { padding: 5px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; border-radius: 7px; }
+.themeRow .sw { height: 64px; border-radius: 3px; position: relative; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); }
+
+/* slide show */
+#show { position: fixed; inset: 0; z-index: 70; background: #000; display: grid; place-items: center; cursor: none; outline: none; }
+#show.cursor { cursor: default; }
+#show .slide { transform-origin: 0 0; position: absolute; }
+#show .black { position: absolute; inset: 0; background: #000; }
+#showBar { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 6px; align-items: center; opacity: 0; transition: opacity .2s; color: #ddd; font-size: 13px; }
+#show.cursor #showBar { opacity: .9; }
+#showBar button { background: rgba(40,40,40,.85); color: #eee; border: 1px solid #555; padding: 4px 10px; }
+
+#printArea { display: none; }
+@media print {
+  #work, #show { display: none !important; }
+  #printArea { display: block; }
+  #printArea .pg { break-after: page; overflow: hidden; position: relative; }
+  #printArea .pg:last-child { break-after: auto; }
+  #printArea .slide { transform-origin: 0 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+<style id="pageRule">@page { size: 13.333in 7.5in; margin: 0; }</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><div class="logo" data-icon="slides"></div><span>Local Slides</span></div>
+  <input id="fileName" type="text" value="Untitled presentation" spellcheck="false" aria-label="Presentation name">
+  <span id="saveState"></span>
+  <div class="grow"></div>
+  <button class="tb" id="bNew" title="New presentation" data-icon="new"></button>
+  <button class="tb" id="bOpen" title="Open a PowerPoint file" data-icon="open" data-key="Ctrl+O"></button>
+  <button class="tb labelled" id="bSave" title="Save as a PowerPoint file" data-icon="save" data-key="Ctrl+S">Save</button>
+  <button class="tb labelled" id="bExport" title="Save a copy, or as PDF or text" data-icon="download">Export</button>
+  <button class="tb" id="bPrint" title="Print or save as PDF" data-icon="print" data-key="Ctrl+P"></button>
+  <button class="tb labelled" id="bPresent" title="Present from this slide (Shift+F5); F5 starts from the beginning" data-icon="play">Present</button>
+  <button class="tb" id="bTheme" title="Dark or light" data-icon="moon"></button>
+  <button class="tb" id="bHelp" title="About Local Slides and keyboard shortcuts" data-icon="help"></button>
+</header>
+<div id="bar" role="toolbar" aria-label="Slide tools">
+  <button class="tb" id="bUndo" title="Undo" data-icon="undo" data-key="Ctrl+Z"></button>
+  <button class="tb" id="bRedo" title="Redo" data-icon="redo" data-key="Ctrl+Y"></button>
+  <span class="sep"></span>
+  <button class="tb txt" id="bNewSlide" title="New slide" data-icon="plus" data-key="Ctrl+M">Slide</button>
+  <button class="tb txt" id="bLayout" title="Change this slide's layout">Layout</button>
+  <button class="tb txt" id="bDesign" title="Theme and background">Design</button>
+  <span class="sep"></span>
+  <button class="tb" id="bText" title="Text box" data-icon="text"></button>
+  <button class="tb" id="bShape" title="Shape" data-icon="shape"></button>
+  <button class="tb" id="bLine" title="Line or arrow" data-icon="arrow"></button>
+  <button class="tb" id="bImage" title="Picture" data-icon="image"></button>
+  <button class="tb" id="bTable" title="Table" data-icon="table"></button>
+  <span class="sep"></span>
+  <select id="fontSel" title="Font"></select>
+  <select id="sizeSel" title="Font size"></select>
+  <button class="tb" data-st="b" title="Bold" data-key="Ctrl+B"><b>B</b></button>
+  <button class="tb" data-st="i" title="Italic" data-key="Ctrl+I"><i>I</i></button>
+  <button class="tb" data-st="u" title="Underline" data-key="Ctrl+U"><u>U</u></button>
+  <button class="tb" data-st="s" title="Strikethrough"><s>S</s></button>
+  <button class="tb swatch-btn" id="bColor" title="Text color"><b style="font-family:Georgia,serif">A</b><span class="bar" id="colorBar" style="background:#e11d48"></span></button>
+  <span class="sep"></span>
+  <button class="tb" data-al="l" title="Align left" data-icon="alignLeft" data-key="Ctrl+L"></button>
+  <button class="tb" data-al="ctr" title="Center" data-icon="alignCenter" data-key="Ctrl+E"></button>
+  <button class="tb" data-al="r" title="Align right" data-icon="alignRight" data-key="Ctrl+R"></button>
+  <button class="tb" id="bVAlign" title="Text position: top, middle or bottom" data-icon="chevron"></button>
+  <button class="tb" id="bBullets" title="Bullets" data-icon="bullets"></button>
+  <button class="tb" id="bNumbers" title="Numbering" data-icon="numbers"></button>
+  <button class="tb" id="bOutdent" title="Decrease list level" data-icon="outdent" data-key="Shift+Tab"></button>
+  <button class="tb" id="bIndent" title="Increase list level" data-icon="indent" data-key="Tab"></button>
+  <span class="sep"></span>
+  <button class="tb swatch-btn" id="bFill" title="Shape fill" data-icon="fill"><span class="bar" id="fillBar" style="background:#2563eb"></span></button>
+  <button class="tb swatch-btn" id="bOutline" title="Outline" data-icon="pen"><span class="bar" id="outlineBar" style="background:#1f2937"></span></button>
+  <button class="tb" id="bArrange" title="Arrange: order, align, rotate" data-icon="front"></button>
+  <button class="tb" id="bDelete" title="Delete" data-icon="trash" data-key="Delete"></button>
+</div>
+<div id="banner" class="banner" hidden><span class="grow" id="bannerText"></span></div>
+<div id="work">
+  <nav id="rail" tabindex="0" aria-label="Slides"></nav>
+  <section id="center">
+    <div id="stageWrap" tabindex="-1">
+      <div id="stagePad"><div id="stage"></div><div id="overlay"></div></div>
+    </div>
+    <div id="notesWrap"><div id="notesGrip" title="Drag to resize the notes"></div>
+      <textarea id="notes" placeholder="Click to add speaker notes" aria-label="Speaker notes" spellcheck="true"></textarea></div>
+  </section>
+</div>
+<footer id="status">
+  <span id="slideInfo"></span>
+  <span id="selInfo"></span>
+  <span class="grow"></span>
+  <button id="zoomFit" title="Fit the slide to the window">Fit</button>
+  <button id="zoomOut" title="Zoom out">−</button><button id="zoomVal" title="Actual size">100%</button><button id="zoomIn" title="Zoom in">+</button>
+</footer>
+<div id="printArea"></div>
+<script>
+/*@include common/core.js*/
+/*@include slides/pptx.js*/
+/*@include slides/slides.js*/
+</script>
+</body>
+</html>
