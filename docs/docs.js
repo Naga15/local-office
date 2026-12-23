@@ -677,6 +677,7 @@ async function openFile(file, handle, confirmed) {
   else if (r.kind !== 'docx') showBanner(`Opened "${file.name}". Saving makes a Word file (.docx) next to it.`);
   else if (!keepHandle) S.saved = '';
   updateSaveState();
+  return true;
 }
 async function save(askWhere = false) {
   try {
@@ -927,6 +928,8 @@ async function boot() {
     setZoom(d.zoom || 1);
   } else { loadDoc({ html: WELCOME, name: 'Welcome' }); setZoom(1); }
   updateCounts();
+  const opened = takeOpenedFile();
+  if (opened && await openFile(opened.file, null, false)) noteOpenedFile(opened.path, showBanner);
 }
 
 /* ---------- built-in self-test: open the page with ?selftest=1 ---------- */

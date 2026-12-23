@@ -3,7 +3,9 @@
 //   Local-Office.exe                 when run from anywhere but its install folder (for example Downloads),
 //                                    it first offers to install itself; then it asks which app to open.
 //   Local-Office.exe --app=docs      open one app straight away (docs, sheets or slides); the Start menu uses this
+//   Local-Office.exe report.docx     open a file in the app that fits it ("Open with" in File Explorer uses this)
 //   Local-Office.exe --no-install    just ask which app to open, without offering to install
+//   Local-Office.exe --dry-run=OUT [file]  for tests: write the pages (or the page for one file) and list them in OUT
 //   Local-Office.exe --install       install for the current user without asking (no admin rights needed)
 //   Local-Office.exe --uninstall     remove the program again (Settings > Apps uses this). Files are not touched.
 //
@@ -11,6 +13,10 @@
 // %LOCALAPPDATA%\LocalOffice, and opens them in an Edge app window. The pages always open from the same
 // place, so the browser keeps unsaved work and settings between launches. Nothing is uploaded and nothing
 // is sent anywhere: the pages themselves block all network connections.
+//
+// A page cannot read a file from disk by its path, so to open a file the program writes a copy of the page
+// with the file inside it to %LOCALAPPDATA%\LocalOffice\open (removed after 12 hours). The browser keeps the
+// same unsaved work and settings for these copies. Saving asks where to keep the file.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -26,12 +32,12 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Documents, spreadsheets and slides that stay on your computer.")]
 [assembly: AssemblyCompany("Naga15")]
 [assembly: AssemblyCopyright("MIT licence")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Launcher
 {
-    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.0.0";
+    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.1.0";
     const string RepoUrl = "https://github.com/Naga15/local-office";
     // key, name shown, page file, what it is for
     static readonly string[][] Apps = {
@@ -43,11 +49,20 @@ static class Launcher
     static readonly string InstallDir = Path.Combine(Local, @"Programs\Local Office");
     static readonly string InstalledExe = Path.Combine(InstallDir, ExeName);
     static readonly string PageDir = Path.Combine(Local, "LocalOffice");
+    static readonly string OpenDir = Path.Combine(PageDir, "open");
+    // app key, extension, what it is: the files each app offers to open in "Open with"
+    static readonly string[][] Types = {
+        new[] { "docs", ".docx", "Word document" }, new[] { "docs", ".txt", "Text file" }, new[] { "docs", ".md", "Markdown file" },
+        new[] { "sheets", ".xlsx", "Excel workbook" }, new[] { "sheets", ".xlsm", "Excel workbook" },
+        new[] { "sheets", ".csv", "CSV file" }, new[] { "sheets", ".tsv", "Tab-separated file" },
+        new[] { "slides", ".pptx", "PowerPoint presentation" }, new[] { "slides", ".ppsx", "PowerPoint slide show" },
+    };
+    static string ProgId(string app) { return "LocalOffice." + char.ToUpperInvariant(app[0]) + app.Substring(1); }
 
     [STAThread]
     static int Main(string[] args)
     {
-        string dryRunOut = null, app = null;
+        string dryRunOut = null, app = null, file = null;
         bool install = false, uninstall = false, quiet = false, noInstall = false;
         foreach (string a in args)
         {
@@ -57,12 +72,21 @@ static class Launcher
             else if (a == "--uninstall") uninstall = true;
             else if (a == "--quiet") quiet = true;
             else if (a == "--no-install") noInstall = true;
+            else if (file == null && !a.StartsWith("--")) file = a;
         }
         try
         {
             if (uninstall) return Uninstall(quiet);
             if (install) { Install(); return 0; }
             Application.EnableVisualStyles();
+            if (dryRunOut != null && file != null)   // the page a file would open in, for tests
+            {
+                if (app == null) { string[] t = Array.Find(Types, x => x[1] == Path.GetExtension(file).ToLowerInvariant()); app = t == null ? null : t[0]; }
+                string[] w = Array.Find(Apps, x => x[0] == app);
+                if (w == null) throw new ArgumentException("No app opens " + Path.GetFileName(file));
+                File.WriteAllText(dryRunOut, WriteOpenPage(w, file));
+                return 0;
+            }
             if (dryRunOut != null)
             {
                 var sb = new StringBuilder();
@@ -70,12 +94,20 @@ static class Launcher
                 File.WriteAllText(dryRunOut, sb.ToString());
                 return 0;
             }
+            if (file != null && app == null)
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                string[] t = Array.Find(Types, x => x[1] == ext);
+                if (t != null) app = t[0];
+                else if (ext == ".doc" || ext == ".xls" || ext == ".ppt")
+                    throw new ArgumentException("This is an old Office file (" + ext + "). Open it in Office or LibreOffice, save it as " + ext + "x, then open that here.");
+            }
             if (app == null && !noInstall && !IsInstalledCopy()) OfferInstall();
             if (app == null) app = Choose();
             if (app == null) return 0;
             string[] which = Array.Find(Apps, x => x[0] == app);
             if (which == null) throw new ArgumentException("There is no app called \"" + app + "\". Use docs, sheets or slides.");
-            Open(WritePage(which));
+            Open(file != null ? WriteOpenPage(which, file) : WritePage(which));
             return 0;
         }
         catch (Exception e)
@@ -101,6 +133,45 @@ static class Launcher
         if (!File.Exists(file) || File.ReadAllText(file, Encoding.UTF8) != html)   // only rewritten after an update
             File.WriteAllText(file, html, new UTF8Encoding(false));
         return file;
+    }
+
+    // A copy of the page with one file inside it, as window.__LO_OPEN = {name, path, b64}.
+    static string WriteOpenPage(string[] app, string file)
+    {
+        file = Path.GetFullPath(file);
+        var info = new FileInfo(file);
+        if (!info.Exists) throw new FileNotFoundException("This file was not found:\n" + file);
+        if (info.Length > 300L * 1024 * 1024) throw new InvalidDataException("This file is larger than 300 MB, which is too big to open here.");
+        string html;
+        using (var r = new StreamReader(Resource(app[2]), Encoding.UTF8)) html = r.ReadToEnd();
+        int head = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        if (head < 0) throw new InvalidDataException(app[1] + " is damaged. Download Local Office again.");
+        byte[] bytes = File.ReadAllBytes(file);
+        var inject = new StringBuilder(bytes.Length * 4 / 3 + 512);
+        inject.Append("<script>window.__LO_OPEN={name:").Append(Js(Path.GetFileName(file))).Append(",path:").Append(Js(file))
+              .Append(",b64:\"").Append(Convert.ToBase64String(bytes)).Append("\"};</script>\n");
+        html = html.Insert(head, inject.ToString());
+        Directory.CreateDirectory(OpenDir);
+        foreach (string old in Directory.GetFiles(OpenDir, "*.html"))
+        {
+            try { if (File.GetLastWriteTime(old) < DateTime.Now.AddHours(-12)) File.Delete(old); } catch { }
+        }
+        string target = Path.Combine(OpenDir, Guid.NewGuid().ToString("N").Substring(0, 12) + ".html");
+        File.WriteAllText(target, html, new UTF8Encoding(false));
+        return target;
+    }
+
+    // A JavaScript string literal that is also safe inside a <script> element.
+    static string Js(string v)
+    {
+        var sb = new StringBuilder("\"");
+        foreach (char c in v)
+        {
+            if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+            else if (c < ' ' || c == '<' || c == '>' || c == '&' || c == '\u2028' || c == '\u2029') sb.Append("\\u").Append(((int)c).ToString("x4"));
+            else sb.Append(c);
+        }
+        return sb.Append('"').ToString();
     }
 
     static void Open(string file)
@@ -208,6 +279,47 @@ static class Launcher
             Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), a[1] + ".lnk"), exe, "--app=" + a[0], ico, a[3]);
             Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), a[1] + ".lnk"), exe, "--app=" + a[0], ico, a[3]);
         }
+        RegisterFileTypes(exe);
+    }
+
+    // "Open with" in File Explorer, and Settings > Apps > Default apps: one entry per app, for the current user.
+    // Nothing becomes the default on its own: the person chooses in Windows.
+    static void RegisterFileTypes(string exe)
+    {
+        foreach (string[] a in Apps)
+        {
+            string id = ProgId(a[0]), ico = Path.Combine(InstallDir, a[0] + ".ico"), cmd = "\"" + exe + "\" --app=" + a[0] + " \"%1\"";
+            Set(@"Classes\" + id, "", a[1] + " file", "FriendlyTypeName", a[1] + " file");
+            Set(@"Classes\" + id + @"\DefaultIcon", "", ico);
+            Set(@"Classes\" + id + @"\Application", "ApplicationName", a[1], "ApplicationIcon", ico, "ApplicationCompany", "Naga15");
+            Set(@"Classes\" + id + @"\shell\open", "FriendlyAppName", a[1]);
+            Set(@"Classes\" + id + @"\shell\open\command", "", cmd);
+            string caps = @"LocalOffice\" + a[1] + @"\Capabilities";
+            Set(caps, "ApplicationName", a[1], "ApplicationIcon", ico, "ApplicationDescription", a[3]);
+            foreach (string[] t in Types)
+            {
+                if (t[0] != a[0]) continue;
+                Set(@"Classes\" + t[1] + @"\OpenWithProgids", id, "");
+                Set(caps + @"\FileAssociations", t[1], id);
+            }
+            Set("RegisteredApplications", a[1], @"Software\" + caps);
+        }
+        SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);   // file associations changed
+    }
+
+    static void UnregisterFileTypes()
+    {
+        foreach (string[] a in Apps)
+        {
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\" + ProgId(a[0]), false); } catch { }
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", true))
+                if (k != null) try { k.DeleteValue(a[1], false); } catch { }
+        }
+        foreach (string[] t in Types)
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Classes\" + t[1] + @"\OpenWithProgids", true))
+                if (k != null) try { k.DeleteValue(ProgId(t[0]), false); } catch { }
+        try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\LocalOffice", false); } catch { }
+        SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
     }
 
     static int Uninstall(bool quiet)
@@ -216,6 +328,7 @@ static class Launcher
                 "Your documents, spreadsheets and presentations are files of their own and are not touched.",
                 AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return 1;
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\LocalOffice", false); } catch { }
+        UnregisterFileTypes();
         foreach (Environment.SpecialFolder f in new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.DesktopDirectory })
             foreach (string[] a in Apps)
             {
@@ -250,4 +363,7 @@ static class Launcher
         st.InvokeMember("Save", BindingFlags.InvokeMethod, null, s, null);
         Marshal.FinalReleaseComObject(s); Marshal.FinalReleaseComObject(shell);
     }
+
+    [DllImport("shell32.dll")]
+    static extern void SHChangeNotify(int eventId, int flags, IntPtr item1, IntPtr item2);
 }

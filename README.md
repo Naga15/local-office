@@ -15,13 +15,15 @@ Download from the [Releases page](../../releases):
 
 | System | File |
 |---|---|
-| Windows 10 / 11 | **Local-Office.exe**: run it and choose Yes to install Local Docs, Sheets and Slides in the Start menu and on the desktop (for your account, no admin rights). Remove it in Settings > Apps. |
+| Windows 10 / 11 | **Local-Office.exe**: run it and choose Yes to install Local Docs, Sheets and Slides in the Start menu and on the desktop (for your account, no admin rights). They also appear under **Open with** when you right-click a Word, Excel, PowerPoint, CSV or text file. Remove it in Settings > Apps. |
 | Mac | **Local-Office-mac.zip**: unzip and drag the three apps into Applications. |
 | Ubuntu, Debian, Mint | **Local-Office-linux.deb**: `sudo apt install ./Local-Office-linux.deb` |
 | Other Linux | **Local-Office-linux.tar.gz**: unpack, then `bash linux/install-linux.sh` |
 | Any computer | **Local-Docs.html**, **Local-Sheets.html**, **Local-Slides.html**: double-click to open; nothing to install. |
 
-Chrome or Edge is recommended. There, **Save** writes straight back into the file you opened. Other browsers download a copy instead.
+Chrome or Edge is recommended. There, **Save** writes straight back into a file you opened with the app's **Open** button. Other browsers download a copy instead.
+
+On Windows, a file opened from File Explorer (**Open with** > Local Docs, or after you make Local Docs the default app for .docx in Settings > Apps > Default apps) opens straight away. A web page cannot write to a file it was handed this way, so **Save** then asks where to keep it: choose the same file to replace it.
 The installed apps open each page from one fixed place, so the browser keeps your unsaved work between launches.
 
 ## What they can do

@@ -7,7 +7,7 @@ Free documents, spreadsheets and slides that stay on your own computer. Nothing 
 
 | System | File |
 |---|---|
-| Windows 10 / 11 | **Local-Office.exe**: run it and choose Yes to install Local Docs, Sheets and Slides in the Start menu (no admin rights needed), or No to just use it once |
+| Windows 10 / 11 | **Local-Office.exe**: run it and choose Yes to install Local Docs, Sheets and Slides in the Start menu (no admin rights needed), or No to just use it once. Once installed, they appear under **Open with** when you right-click a Word, Excel, PowerPoint, CSV or text file |
 | Mac | **Local-Office-mac.zip**: unzip and drag the three apps into Applications |
 | Ubuntu, Debian, Mint | **Local-Office-linux.deb**: `sudo apt install ./Local-Office-linux.deb` |
 | Other Linux | **Local-Office-linux.tar.gz**: unpack, then `bash linux/install-linux.sh` |

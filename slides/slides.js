@@ -1578,6 +1578,7 @@ async function openFile(file, handle, confirmed) {
   else if (ext !== 'pptx') showBanner(`Opened "${file.name}". Saving makes a PowerPoint presentation (.pptx).`);
   updateSaveState();
   layoutStage(); drawOverlay();
+  return true;
 }
 async function save(askWhere = false) {
   if (S.editing) commitEdit();
@@ -1747,6 +1748,8 @@ async function boot() {
     } catch (e) { console.error(e); }
   }
   if (!restored) loadDeck({ d: welcomeDeck(), name: 'Welcome' });
+  const opened = takeOpenedFile();
+  if (opened && await openFile(opened.file, null, false)) noteOpenedFile(opened.path, showBanner);
 }
 
 /* ---------- built-in self-test: open the page with ?selftest=1 ---------- */

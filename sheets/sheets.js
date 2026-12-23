@@ -1716,6 +1716,7 @@ async function openFile(file, handle, confirmed) {
   if (r.notes.length) showBanner(`Opened "${file.name}". Some parts can't be edited here and were left out: ${r.notes.join(', ')}. Saving makes a new file, so the original stays as it was.`);
   else if (r.kind !== 'xlsx') showBanner(`Opened "${file.name}". Saving makes an Excel file (.xlsx); use Export to save it as CSV again.`);
   sizeCanvas(); render();
+  return true;
 }
 async function newBookCmd() {
   if (!(await confirmLeave())) return;
@@ -1986,6 +1987,8 @@ async function boot() {
     } catch (e) { console.error(e); }
   }
   if (!restored) loadBook({ book: welcomeBook(), name: 'Welcome' });
+  const opened = takeOpenedFile();
+  if (opened && await openFile(opened.file, null, false)) noteOpenedFile(opened.path, showBanner);
 }
 
 /* ====================================================================================

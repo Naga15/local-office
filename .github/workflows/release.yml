@@ -44,6 +44,17 @@ jobs:
           foreach ($t in 'Local Docs', 'Local Sheets', 'Local Slides') {
             if (-not ($pages | Where-Object { Select-String -Path $_ -Pattern "<title>$t</title>" -Quiet })) { throw "missing $t" }
           }
+      - name: Check a file opens in the right app (dry run)
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\O'Brien & Co\notes.txt"
+          New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+          Set-Content -Path $f -Value 'Hello from a text file'
+          $p = Start-Process dist\Local-Office.exe -ArgumentList "--dry-run=$env:RUNNER_TEMP\open.txt", "`"$f`"" -Wait -PassThru
+          $page = (Get-Content "$env:RUNNER_TEMP\open.txt" | Select-Object -First 1)
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $page)) { throw "open dry run failed: $page" }
+          if (-not (Select-String -Path $page -Pattern '<title>Local Docs</title>' -Quiet)) { throw 'notes.txt did not go to Local Docs' }
+          if (-not (Select-String -Path $page -Pattern 'window.__LO_OPEN={name:"notes.txt"' -SimpleMatch -Quiet)) { throw 'the file is not in the page' }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "dist/Local-Office.exe\ndist/Local-Docs.html\ndist/Local-Sheets.html\ndist/Local-Slides.html" }
 

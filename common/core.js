@@ -342,6 +342,21 @@ async function saveBlob(blob, name, types, handle, askWhere) {
   downloadBlob(blob, name);
   return { handle: null, name, downloaded: true };
 }
+// A file handed over by the Windows program, for "Open with" in File Explorer. The program puts
+// window.__LO_OPEN = {name, path, b64} into its own copy of the page, because a page cannot read
+// a file from disk by its path. Returns {file, path} once, or null.
+function takeOpenedFile() {
+  const p = window.__LO_OPEN; window.__LO_OPEN = null;
+  if (!p || typeof p.b64 !== 'string' || !p.name) return null;
+  const bin = atob(p.b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return { file: new File([u], p.name), path: p.path || p.name };
+}
+// After an opened file has loaded: say where it came from, unless the app already showed a note about it.
+function noteOpenedFile(path, show) {
+  if (!document.getElementById('banner').hidden) return;
+  show(`Opened ${path}. Saving asks where to keep it: choose this same file to replace it, or give it a new name.`);
+}
 const safeName = s => (String(s || '').replace(/[\\/:*?"<>|\u0000-\u001F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)) || 'Untitled';
 const baseName = n => n.replace(/\.[^.]+$/, '');
 function enableDrop(onFile) {
