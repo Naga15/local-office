@@ -2,6 +2,13 @@
 
 Free documents, spreadsheets and slides that stay on your own computer.
 
+**Try them in your browser, nothing to install:** [Local Docs](https://naga15.github.io/local-apps/docs/) · [Local Sheets](https://naga15.github.io/local-apps/sheets/) · [Local Slides](https://naga15.github.io/local-apps/slides/). It loads once and then works offline; files still stay on your computer.  
+They are also part of **[Local Apps](https://naga15.github.io/local-apps/)**, seven free offline apps in one download.
+
+![Local Docs](screenshots/docs.png)
+![Local Sheets with a chart](screenshots/sheets.png)
+![Local Slides](screenshots/slides.png)
+
 - **Local Docs** writes documents and opens and saves Word files (.docx).
 - **Local Sheets** opens and saves Excel files (.xlsx) and CSV, with formulas and charts.
 - **Local Slides** makes and presents slides and opens and saves PowerPoint files (.pptx).
