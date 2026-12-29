@@ -1,9 +1,9 @@
 /* Local Docs: a document editor that opens and saves Word (.docx) files, all on this computer. */
-const APP = 'docs', NAME = 'Local Docs', VERSION = '1.1.1';
+const APP = 'docs', NAME = 'Local Docs', VERSION = '1.2.0';
 const ed = $('#doc'), mainEl = $('#main');
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const DOCX_TYPES = [{ description: 'Word document', accept: { [DOCX_MIME]: ['.docx'] } }];
-const OPEN_TYPES = [{ description: 'Documents', accept: { [DOCX_MIME]: ['.docx'], 'text/html': ['.html', '.htm'], 'text/plain': ['.txt', '.md'] } }];
+const OPEN_TYPES = [{ description: 'Documents', accept: { [DOCX_MIME]: ['.docx'], 'application/vnd.oasis.opendocument.text': ['.odt'], 'text/html': ['.html', '.htm'], 'text/plain': ['.txt', '.md'] } }];
 const FONTS = ['Calibri', 'Arial', 'Cambria', 'Georgia', 'Times New Roman', 'Garamond', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Segoe UI', 'Courier New', 'Consolas', 'Comic Sans MS'];
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 60, 72];
 const ZOOMS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
@@ -652,6 +652,7 @@ async function readDocFile(file) {
   const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   const isZip = head[0] === 0x50 && head[1] === 0x4B;
   if (ext === 'doc' && !isZip) throw new Error('This is an old Word file (.doc). Open it in Word or another editor, save it as .docx, then open that here.');
+  if (isZip && (ext === 'odt' || ext === 'ott')) return { ...(await importOdt(file)), kind: 'odt' };
   if (isZip) {
     const r = await importDocx(file);
     return { ...r, kind: 'docx' };

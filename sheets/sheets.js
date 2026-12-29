@@ -1,9 +1,9 @@
 /* Local Sheets: a spreadsheet that opens and saves Excel (.xlsx) and CSV files, all on this computer. */
-const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.1.1';
+const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.2.0';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XLSX_TYPES = [{ description: 'Excel workbook', accept: { [XLSX_MIME]: ['.xlsx'] } }];
 const CSV_TYPES = [{ description: 'CSV file', accept: { 'text/csv': ['.csv'] } }];
-const OPEN_TYPES = [{ description: 'Spreadsheets', accept: { [XLSX_MIME]: ['.xlsx'], 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'], 'text/csv': ['.csv'], 'text/tab-separated-values': ['.tsv'], 'text/plain': ['.txt'] } }];
+const OPEN_TYPES = [{ description: 'Spreadsheets', accept: { [XLSX_MIME]: ['.xlsx'], 'application/vnd.oasis.opendocument.spreadsheet': ['.ods'], 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'], 'text/csv': ['.csv'], 'text/tab-separated-values': ['.tsv'], 'text/plain': ['.txt'] } }];
 const FONTS = ['Calibri', 'Arial', 'Aptos', 'Cambria', 'Georgia', 'Times New Roman', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Segoe UI', 'Courier New', 'Consolas'];
 const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72];
 const ZOOMS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
@@ -1691,7 +1691,8 @@ async function readSheetFile(file) {
   const isZip = head[0] === 0x50 && head[1] === 0x4B;
   if (head[0] === 0xD0 && head[1] === 0xCF && head[2] === 0x11 && head[3] === 0xE0) throw new Error('This is an old Excel file (.xls). Open it in Excel or another spreadsheet app, save it as .xlsx, then open that here.');
   if (isZip) {
-    if (ext === 'ods' || ext === 'numbers') throw new Error('Local Sheets opens Excel (.xlsx) and CSV files. Save this file as .xlsx in the app that made it, then open that here.');
+    if (ext === 'ods' || ext === 'ots') return { ...(await importOds(file)), kind: 'ods' };
+    if (ext === 'numbers') throw new Error('Local Sheets opens Excel (.xlsx), OpenDocument (.ods) and CSV files. Save this file as .xlsx in Numbers, then open that here.');
     const r = await importXlsx(file);
     if (ext === 'xlsm') r.notes.push('macros');
     return { ...r, kind: 'xlsx' };
@@ -1714,6 +1715,7 @@ async function openFile(file, handle, confirmed) {
   loadBook({ book: r.book, name: baseName(file.name), handle: keepHandle, saved: keepHandle ? 'Opened from ' + file.name : '' });
   $('#banner').hidden = true;
   if (r.notes.length) showBanner(`Opened "${file.name}". Some parts can't be edited here and were left out: ${r.notes.join(', ')}. Saving makes a new file, so the original stays as it was.`);
+  else if (r.kind === 'ods') showBanner(`Opened "${file.name}". Saving makes an Excel file (.xlsx), which LibreOffice opens too.`);
   else if (r.kind !== 'xlsx') showBanner(`Opened "${file.name}". Saving makes an Excel file (.xlsx); use Export to save it as CSV again.`);
   sizeCanvas(); render();
   return true;
@@ -2110,6 +2112,8 @@ async function sheetsSelftest() {
   ok('every part of the .xlsx is well-formed XML', wellFormed, bad);
   ok('.xlsx holds a chart', [...files.keys()].some(k => /xl\/charts\/chart\d+\.xml/.test(k)));
   const back = await importXlsx(blob), bb = back.book, c2 = new Calc(bb); c2.recalc();
+  ok('OpenDocument formulas become ours', odsFormula('of:=SUM([.A1:.B2];[$Sheet2.C3])') === 'SUM(A1:B2,Sheet2!C3)' && odsFormula("of:=['My data'.$A$1:.B$4]") === "'My data'!$A$1:B$4" && odsFormula('of:=IF([.A1]>0;"a;b";"c")') === 'IF(A1>0,"a;b","c")',
+    [odsFormula('of:=SUM([.A1:.B2];[$Sheet2.C3])'), odsFormula("of:=['My data'.$A$1:.B$4]")].join(' | '));
   const bv = (s, ref) => { const p = parseA1(ref); return c2.value(s, p.r, p.c); }, bc = (s, ref) => { const p = parseA1(ref); return bb.sheets[s].cells.get(cellKey(p.r, p.c)); };
   ok('round trip: sheets', bb.sheets.length === 3 && bb.sheets[0].name === 'Data X', bb.sheets.map(s => s.name).join());
   ok('round trip: values and formulas', bv(0, 'A3') === 12 && bc(0, 'A3').f === 'A1+A2' && bv(0, 'J4') === 30 && bv(1, 'A1') === 10 && bc(1, 'A1').f === "'Data X'!A1*2", [bv(0, 'A3'), bc(0, 'A3') && bc(0, 'A3').f, bv(1, 'A1')].join('|'));

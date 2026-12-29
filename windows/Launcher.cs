@@ -32,12 +32,12 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Documents, spreadsheets and slides that stay on your computer.")]
 [assembly: AssemblyCompany("Naga15")]
 [assembly: AssemblyCopyright("MIT licence")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 static class Launcher
 {
-    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.1.1";
+    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.2.0";
     const string RepoUrl = "https://github.com/Naga15/local-office";
     // key, name shown, page file, what it is for
     static readonly string[][] Apps = {
@@ -52,9 +52,9 @@ static class Launcher
     static readonly string OpenDir = Path.Combine(PageDir, "open");
     // app key, extension, what it is: the files each app offers to open in "Open with"
     static readonly string[][] Types = {
-        new[] { "docs", ".docx", "Word document" }, new[] { "docs", ".txt", "Text file" }, new[] { "docs", ".md", "Markdown file" },
+        new[] { "docs", ".docx", "Word document" }, new[] { "docs", ".txt", "Text file" }, new[] { "docs", ".md", "Markdown file" }, new[] { "docs", ".odt", "OpenDocument text" },
         new[] { "sheets", ".xlsx", "Excel workbook" }, new[] { "sheets", ".xlsm", "Excel workbook" },
-        new[] { "sheets", ".csv", "CSV file" }, new[] { "sheets", ".tsv", "Tab-separated file" },
+        new[] { "sheets", ".csv", "CSV file" }, new[] { "sheets", ".tsv", "Tab-separated file" }, new[] { "sheets", ".ods", "OpenDocument spreadsheet" },
         new[] { "slides", ".pptx", "PowerPoint presentation" }, new[] { "slides", ".ppsx", "PowerPoint slide show" },
     };
     static string ProgId(string app) { return "LocalOffice." + char.ToUpperInvariant(app[0]) + app.Substring(1); }

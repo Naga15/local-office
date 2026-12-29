@@ -45,7 +45,7 @@ The installed apps open each page from one fixed place, so the browser keeps you
 
 When a file holds something an app cannot edit, such as comments, pivot tables, or charts and SmartArt in slides, the app says what was left out. Saving then makes a new file, so the original stays as it was.
 
-Old binary formats (.doc, .xls, .ppt) and OpenDocument files are not opened. Save them as .docx, .xlsx or .pptx first.
+**OpenDocument files** from LibreOffice and others open too: .odt in Local Docs and .ods in Local Sheets, with formulas, formatting, lists, tables and pictures. Saving makes a .docx or .xlsx, which LibreOffice opens as well. OpenDocument presentations (.odp) and old binary formats (.doc, .xls, .ppt) are not opened; save them as .pptx, .docx or .xlsx first.
 
 ## Build from source
 

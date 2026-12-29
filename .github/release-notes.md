@@ -1,5 +1,7 @@
 Free documents, spreadsheets and slides that stay on your own computer. Nothing is uploaded: the apps block every internet connection.
 
+**New in 1.2**: open **OpenDocument files** from LibreOffice: .odt in Local Docs (headings, formatting, lists, tables, links, pictures) and .ods in Local Sheets (formulas, dates, formatting, merged cells, several sheets). On Windows they are also offered in **Open with**. Saving makes .docx or .xlsx.
+
 **New in 1.1.1**: the **?** (About) window shows the version and a **Check for updates** link that opens this page. The apps still never connect to anything by themselves.
 
 **Mac without the warning**: paste `curl -fsSL https://naga15.github.io/local-apps/install-mac.sh | bash` into Terminal to install all seven Local Apps, checked against their SHA-256 checksums. Or use the apps in your browser at https://naga15.github.io/local-apps/docs/, https://naga15.github.io/local-apps/sheets/ and https://naga15.github.io/local-apps/slides/.

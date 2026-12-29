@@ -3,7 +3,7 @@
 # Run on Linux after `python3 build.py`:   bash linux/build-deb.sh [version]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/.."
-VER="${1:-1.1.1}"
+VER="${1:-1.2.0}"
 STAGE="$(mktemp -d)/local-office_${VER}_all"
 SHARE="$STAGE/usr/share"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$SHARE/local-office" "$SHARE/applications" "$SHARE/icons/hicolor/256x256/apps" "$SHARE/doc/local-office"
