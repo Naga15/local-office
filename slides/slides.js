@@ -1,5 +1,5 @@
 /* Local Slides: an offline presentation editor that opens and saves PowerPoint (.pptx) files. */
-const APP = 'slides', NAME = 'Local Slides', VERSION = '1.1.0';
+const APP = 'slides', NAME = 'Local Slides', VERSION = '1.1.1';
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const PPTX_TYPES = [{ description: 'PowerPoint presentation', accept: { [PPTX_MIME]: ['.pptx'] } }];
 const OPEN_TYPES = [{ description: 'Presentations', accept: { [PPTX_MIME]: ['.pptx'], 'application/vnd.openxmlformats-officedocument.presentationml.slideshow': ['.ppsx'], 'application/vnd.openxmlformats-officedocument.presentationml.template': ['.potx'] } }];

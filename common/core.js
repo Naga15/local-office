@@ -567,7 +567,7 @@ function colorMenu(anchor, onPick, { noneLabel = 'No color' } = {}) {
 }
 
 /* ---------- about + leave-page guard ---------- */
-function aboutDialog({ name, version, what, shortcuts = [], repo }) {
+function aboutDialog({ name, version, what, shortcuts = [], repo = 'github.com/Naga15/local-office' }) {
   const sc = shortcuts.length ? '<h2 style="font-size:15px;margin-top:14px">Keyboard shortcuts</h2><div class="grid2">' +
     shortcuts.map(([k, d]) => `<kbd>${htmlEsc(keyLabel(k))}</kbd><span>${htmlEsc(d)}</span>`).join('') + '</div>' : '';
   return ask({ title: `${name} ${version}`, html:
@@ -577,7 +577,9 @@ function aboutDialog({ name, version, what, shortcuts = [], repo }) {
      <p><b>AutoSave</b> (the switch next to the name) saves your changes into your file as you work, once the file is open
      or saved in Chrome or Edge. Until then, and in other browsers, your work is kept in this browser until you press Save.</p>
      <p class="muted">Free and open source under the MIT licence${repo ? ` (${htmlEsc(repo)})` : ''}. Provided "as is", without warranty of any kind.
-     Keep copies of important files.</p>${sc}` });
+     Keep copies of important files.</p>
+     <p class="muted">This is version ${htmlEsc(version)}. <a href="https://${htmlEsc(repo)}/releases/latest" target="_blank" rel="noopener">Check for updates</a>
+     opens the download page in your browser. ${htmlEsc(name)} never checks by itself.</p>${sc}` });
 }
 function guardUnload(isDirty) {
   addEventListener('beforeunload', e => { if (!SELFTEST && isDirty()) { e.preventDefault(); e.returnValue = ''; } });

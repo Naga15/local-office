@@ -32,12 +32,12 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Documents, spreadsheets and slides that stay on your computer.")]
 [assembly: AssemblyCompany("Naga15")]
 [assembly: AssemblyCopyright("MIT licence")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 static class Launcher
 {
-    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.1.0";
+    const string AppName = "Local Office", ExeName = "Local-Office.exe", Version = "1.1.1";
     const string RepoUrl = "https://github.com/Naga15/local-office";
     // key, name shown, page file, what it is for
     static readonly string[][] Apps = {

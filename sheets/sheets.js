@@ -1,5 +1,5 @@
 /* Local Sheets: a spreadsheet that opens and saves Excel (.xlsx) and CSV files, all on this computer. */
-const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.1.0';
+const APP = 'sheets', NAME = 'Local Sheets', VERSION = '1.1.1';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XLSX_TYPES = [{ description: 'Excel workbook', accept: { [XLSX_MIME]: ['.xlsx'] } }];
 const CSV_TYPES = [{ description: 'CSV file', accept: { 'text/csv': ['.csv'] } }];

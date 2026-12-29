@@ -1,5 +1,5 @@
 /* Local Docs: a document editor that opens and saves Word (.docx) files, all on this computer. */
-const APP = 'docs', NAME = 'Local Docs', VERSION = '1.1.0';
+const APP = 'docs', NAME = 'Local Docs', VERSION = '1.1.1';
 const ed = $('#doc'), mainEl = $('#main');
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const DOCX_TYPES = [{ description: 'Word document', accept: { [DOCX_MIME]: ['.docx'] } }];

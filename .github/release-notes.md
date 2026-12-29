@@ -1,5 +1,9 @@
 Free documents, spreadsheets and slides that stay on your own computer. Nothing is uploaded: the apps block every internet connection.
 
+**New in 1.1.1**: the **?** (About) window shows the version and a **Check for updates** link that opens this page. The apps still never connect to anything by themselves.
+
+**Mac without the warning**: paste `curl -fsSL https://naga15.github.io/local-apps/install-mac.sh | bash` into Terminal to install all seven Local Apps, checked against their SHA-256 checksums. Or use the apps in your browser at https://naga15.github.io/local-apps/docs/, https://naga15.github.io/local-apps/sheets/ and https://naga15.github.io/local-apps/slides/.
+
 - **Local Docs** writes documents and opens and saves Word files (.docx): headings, lists, tables, pictures, links, page setup and page numbers, find and replace, print to PDF.
 - **Local Sheets** opens and saves Excel files (.xlsx) and CSV: 130 formula functions, number and date formats, sorting, frozen rows, merged cells, charts, several sheets, print to PDF.
 - **Local Slides** makes and presents slides and opens and saves PowerPoint files (.pptx): layouts and themes, text, shapes, pictures, tables, speaker notes, slide show, print to PDF.
